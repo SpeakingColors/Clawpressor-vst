@@ -1,5 +1,6 @@
 // Clawpressor editor: built from the approved design mockup (docs/mockup/clawpressor.html), 1360 x 1000 design size.
 #pragma once
+#include "S87Ui.h"
 #include "PluginProcessor.h"
 #include <juce_dsp/juce_dsp.h>
 #include <catui/CatLookAndFeel.h>
@@ -20,10 +21,10 @@ constexpr float kNoMid = -1.0e9f;
 inline Colour bandColour(int i) { static const Colour c[4] = { cMint, cYellow, cPink, cPurple }; return c[i & 3]; }
 inline const char* bandName(int i) { static const char* n[4] = { "Low", "Low mid", "High mid", "High" }; return n[i & 3]; }
 inline juce::Font uiFont(float h, bool bold = false, float kern = 0.08f)
-{ juce::Font f(juce::FontOptions(h, bold ? juce::Font::bold : juce::Font::plain)); f.setExtraKerningFactor(kern); return f; }
+{ return s87::words(h, bold, kern); }
 inline float strW(const juce::Font& f, const String& t) { return juce::GlyphArrangement::getStringWidth(f, t); }
 inline juce::Font monoFont(float h)
-{ return juce::Font(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), h, juce::Font::plain)); }
+{ return s87::numbers(h); }
 
 String fmtDb(double v);
 String fmtMs(double v);

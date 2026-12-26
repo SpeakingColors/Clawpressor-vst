@@ -1,3 +1,4 @@
+#include "BrandHead.h"
 #include "PluginEditor.h"
 #include "Studio87Link.h"
 #include <cmath>
@@ -764,21 +765,19 @@ static void drawMeters(Graphics& g, Shared& sh, float w, float h)
         g.setColour(cGridLine); g.drawLine(0.f, y, w, y, 1.f);
         T(g, d == 0 ? String("0") : String(d), sx + 14.f, y, 1, 1, monoFont(10.f), d >= -6 ? Colour(0xffffb35c) : cAxisY);
     }
-    auto bar = [&](float x, float bw, float val, float hold, Colour col)
+    auto bar = [&](float x, float bw, float val, float hold)
     {
-        const float y = Yd(val);
-        juce::ColourGradient gr(cPink, 0.f, top, col, 0.f, bot, false); gr.addColour(0.1, cYellow); gr.addColour(0.35, col);
-        g.setGradientFill(gr); g.fillRect(x, y, bw, bot - y);
+        s87::levelBar(g, { x, top, bw, bot - top }, val, -54.f, 3.f);
         g.setColour(juce::Colours::white); g.fillRect(x, Yd(hold), bw, 2.f);
     };
     const Colour grey(0xff8f93a3);
     if (!sh.density)
     {
         const float bw = std::max(8.f, (sx - 14.f) / 4.f);
-        bar(4.f, bw, sh.inL, sh.hInL, cMint); bar(4.f + bw + 3.f, bw, sh.inR, sh.hInR, cMint);
+        bar(4.f, bw, sh.inL, sh.hInL); bar(4.f + bw + 3.f, bw, sh.inR, sh.hInR);
         T(g, "IN", 4.f + bw + 1.f, bot + 4.f, 1, 0, monoFont(10.f), grey);
         const float ox = sx + 36.f;
-        bar(ox, bw, sh.outL, sh.hOutL, Colour(0xff6CC9F5)); bar(ox + bw + 3.f, bw, sh.outR, sh.hOutR, Colour(0xff6CC9F5));
+        bar(ox, bw, sh.outL, sh.hOutL); bar(ox + bw + 3.f, bw, sh.outR, sh.hOutR);
         T(g, "OUT", ox + bw + 1.f, bot + 4.f, 1, 0, monoFont(10.f), grey);
         const float yo = std::round(Yd(-6.f)) + 0.5f;
         g.setColour(Colour(0xffffb35c)); for (float xx = 0.f; xx < sx - 4.f; xx += 6.f) g.fillRect(xx, yo, 3.f, 1.f);
@@ -788,7 +787,7 @@ static void drawMeters(Graphics& g, Shared& sh, float w, float h)
     else
     {
         const float bw2 = std::max(10.f, (w - 56.f) / 3.f), x2 = 6.f, pk = std::max(sh.hOutL, sh.hOutR);
-        bar(x2, bw2, pk, pk, Colour(0xff6CC9F5)); bar(x2 + bw2 + 6.f, bw2, sh.rms, sh.rms, cMint);
+        bar(x2, bw2, pk, pk); bar(x2 + bw2 + 6.f, bw2, sh.rms, sh.rms);
         T(g, "PEAK", x2 + bw2 / 2, bot + 4.f, 1, 0, monoFont(10.f), grey); T(g, "RMS", x2 + bw2 * 1.5f + 6.f, bot + 4.f, 1, 0, monoFont(10.f), grey);
         const float yp = Yd(pk), yr = Yd(sh.rms);
         g.setColour(Colour(0x55FF1383)); g.fillRect(x2 + bw2 * 2 + 12.f, yp, 18.f, std::max(0.f, yr - yp));
@@ -925,10 +924,6 @@ ClawpressorEditor::ClawpressorEditor(ClawpressorProcessor& p)
     if (auto* v = std::getenv("CLAW_BAND")) sh.selb = std::atoi(v);
 #endif
     fps = (bool) st.getProperty("eco", false) ? 12 : 30; sh.histFps = (float) fps;
-    {
-        const char* svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M4.5 5C10 7 17 11 21 14c3-.5 7-2 11-2s8 1.5 11 2C47 11 55 7 60 5.5L61 24C61 40 48 50 32 58 16 50 3 40 3.7 24z\" fill=\"#f4f5f7\"/><path d=\"M11.3 25.8C20 26 25 31 27 36.5 21 37.5 15 36 12.5 31zM52.7 25.8C44 26 39 31 37 36.5 43 37.5 49 36 51.5 31z\" fill=\"#15161a\"/></svg>";
-        if (auto xml = juce::parseXML(svg)) logo = juce::Drawable::createFromSVG(*xml);
-    }
     content.addAndMakeVisible(display); content.addAndMakeVisible(level);
     setProp(display, "Display", "Drag the white crossover lines in the Bands view. In Curve, drag the dots. In Pattern, click or drag the steps.");
     for (int b = 0; b < 4; ++b) { strips[(size_t) b] = std::make_unique<BandStrip>(sh, b); content.addAndMakeVisible(*strips[(size_t) b]); }
@@ -1126,7 +1121,7 @@ void ClawpressorEditor::paintContent(Graphics& g)
     g.setColour(cPanel); g.fillRect(b);
     g.setGradientFill(juce::ColourGradient(Colour(0xff1e1f23), (float) b.getCentreX(), 0.f, cPanel, (float) b.getCentreX(), 640.f, true)); g.fillRect(b);
     catui::drawWoodCheeks(g, b, cheek);
-    if (logo) logo->drawWithin(g, Rectangle<float>(44.f, 12.f, 38.f, 38.f), juce::RectanglePlacement::centred, 1.f);
+    drawBrandHead(g, { 42.f, 10.f, 42.f, 42.f });
     T(g, "CLAWPRESSOR", 92.f, 28.f, 0, 1, uiFont(28.f, true, 0.12f), cInk);
     T(g, "STUDIO 87", 93.f, 53.f, 0, 1, uiFont(12.f, false, 0.3f), cYellow);
     g.setColour(cLine); g.drawHorizontalLine(70, 44.f, 1316.f);
